@@ -95,6 +95,14 @@ public class MobileWalletAdapterServer extends JsonRpc20Server {
                             method + "' not available", null);
                     break;
             }
+        } catch (IllegalArgumentException e) {
+            // Thrown while unpacking malformed params (e.g. sign_messages without addresses, or
+            // an invalid sign_in_payload). Answer the request instead of leaving it unanswered.
+            try {
+                handleRpcError(id, ERROR_INVALID_PARAMS, safeGetMessage(e), null);
+            } catch (IOException e2) {
+                Log.e(TAG, "Failed sending response for id=" + id, e2);
+            }
         } catch (IOException e) {
             Log.e(TAG, "Failed sending response for id=" + id, e);
         }
@@ -498,6 +506,7 @@ public class MobileWalletAdapterServer extends JsonRpc20Server {
         final JSONObject o = (JSONObject) params;
         if (o.keys().hasNext()) {
             handleRpcError(id, ERROR_INVALID_PARAMS, "params expected to be empty", null);
+            return;
         }
 
         final JSONObject result = new JSONObject();
